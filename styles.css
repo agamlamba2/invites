@@ -49,6 +49,7 @@ h1.script{font-size:min(96px,9.4vw);white-space:nowrap;text-shadow:0 1px 0 #fff}
 .details li{display:flex;align-items:center;gap:16px;padding:8px 0;font-weight:600;font-size:18px;color:var(--green)}
 .details svg{width:30px;height:30px;fill:none;stroke:var(--gold);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;
   padding-right:14px;border-right:1px solid var(--line);box-sizing:content-box;flex:none}
+.details li span em{font-style:normal;font-weight:500;color:var(--muted);margin-right:4px}
 .divider{display:flex;align-items:center;gap:14px;margin:18px 0;color:var(--gold)}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--gold-2)}
 .activity{margin:0 0 4px;text-align:center}
