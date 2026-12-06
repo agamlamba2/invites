@@ -32,8 +32,19 @@ function doPost(e) {
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
-function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true, service: 'xmas-invite' })).setMimeType(ContentService.MimeType.JSON);
+// Open the web-app URL in a browser to check the deployment:
+//   .../exec                  -> shows the script version (so you can tell the latest code is live)
+//   .../exec?action=attendees -> shows the public guest list exactly as the website sees it
+function doGet(e) {
+  var out;
+  try {
+    out = (e && e.parameter && e.parameter.action === 'attendees')
+      ? attendees_({})
+      : { ok: true, service: 'xmas-invite', version: 'public-guest-list' };
+  } catch (err) {
+    out = { ok: false, error: String(err.message || err) };
+  }
+  return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }
 
 function route_(r) {
