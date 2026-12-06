@@ -155,13 +155,24 @@
   async function loadGuests() {
     const box = $("#guestList"), m = me();
     try {
-      const r = await api("attendees", {});
+      let r;
+      try { r = await api("attendees", {}); }
+      catch (e1) {
+        // an older version of the Sheet script only answers guests who have RSVP'd: retry as them
+        if (!m) throw e1;
+        r = await api("attendees", { token: m.token });
+      }
       const group = (title, names) => names.length
         ? `<div class="gl-group"><h5>${title} (${names.length})</h5><ul class="chips">${names.map(n => `<li${m && n === m.name ? ' class="me"' : ""}>${esc(n)}</li>`).join("")}</ul></div>` : "";
       const html = (group("Coming", r.yes) + group("Maybe", r.maybe)) || '<p class="muted">No RSVPs yet — be the first!</p>';
       if (box.dataset.sig !== html) { box.innerHTML = html; box.dataset.sig = html; } // only touch the DOM when the list changed
       $("#guestNote").textContent = "Updates automatically";
-    } catch (ex) { /* keep showing the last list if a refresh fails */ if (!box.innerHTML) box.innerHTML = ""; }
+    } catch (ex) {
+      // keep showing the last list if a refresh fails; otherwise say what went wrong
+      if (!box.innerHTML) box.innerHTML = '<p class="muted">The guest list couldn\'t be loaded just now. It will retry automatically.</p>';
+      $("#guestNote").textContent = ex && ex.message ? "(" + ex.message + ")" : "";
+      box.dataset.sig = "";
+    }
   }
   $("#editWishes").onclick = () => openWish(me().name);
 
