@@ -64,7 +64,6 @@
       return Promise.resolve({ ok: true, state: "assigned", token: x.token, name: x.name, pool: pool.map(q => q.name), match: { name: t.name, mode: t.mode, items: t.items } });
     }
     if (action === "attendees") {
-      if (!find(p.token)) throw new Error("Unknown RSVP");
       const by = st => db.people.filter(x => x.status === st).map(x => x.name);
       return Promise.resolve({ ok: true, yes: by("yes"), maybe: by("maybe") });
     }
@@ -150,15 +149,16 @@
   $("#doneClose").onclick = closeModals;
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#doneModal").hidden) closeModals(); });
 
-  function showAlready() { $("#alreadyBox").hidden = !me(); $("#guests").hidden = !me(); if (me()) loadGuests(); }
+  function showAlready() { $("#alreadyBox").hidden = !me(); loadGuests(); }
 
+  // "Who's coming" is public: anyone with the link can see the names (never emails or mobiles)
   async function loadGuests() {
     const box = $("#guestList"), m = me();
     try {
-      const r = await api("attendees", { token: m.token });
+      const r = await api("attendees", {});
       const group = (title, names) => names.length
-        ? `<div class="gl-group"><h5>${title} (${names.length})</h5><ul class="chips">${names.map(n => `<li${n === m.name ? ' class="me"' : ""}>${esc(n)}</li>`).join("")}</ul></div>` : "";
-      const html = (group("Coming", r.yes) + group("Maybe", r.maybe)) || '<p class="muted">You are the first to RSVP!</p>';
+        ? `<div class="gl-group"><h5>${title} (${names.length})</h5><ul class="chips">${names.map(n => `<li${m && n === m.name ? ' class="me"' : ""}>${esc(n)}</li>`).join("")}</ul></div>` : "";
+      const html = (group("Coming", r.yes) + group("Maybe", r.maybe)) || '<p class="muted">No RSVPs yet — be the first!</p>';
       if (box.dataset.sig !== html) { box.innerHTML = html; box.dataset.sig = html; } // only touch the DOM when the list changed
       $("#guestNote").textContent = "Updates automatically";
     } catch (ex) { /* keep showing the last list if a refresh fails */ if (!box.innerHTML) box.innerHTML = ""; }
@@ -279,8 +279,8 @@
   tick(); setInterval(tick, 1000); showAlready(); loadReveal();
 
   // keep "Who's coming" fresh: every 60s while the page is visible, and when you return to the tab
-  setInterval(() => { if (me() && !document.hidden) loadGuests(); }, 60000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && me()) loadGuests(); });
+  setInterval(() => { if (!document.hidden) loadGuests(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) loadGuests(); });
 
   /* ---------- travel segmented control ---------- */
   const seg = $(".seg"), tabs = [...document.querySelectorAll(".seg [role=tab]")];

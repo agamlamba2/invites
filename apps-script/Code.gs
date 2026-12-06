@@ -201,9 +201,8 @@ function wishlist_(r) {
   return { ok: true };
 }
 
-/** Names only (never email/mobile), and only for people who have RSVP'd themselves. */
+/** Public list of names only (never email/mobile): "yes" and "maybe" RSVPs. */
 function attendees_(r) {
-  findByToken_(r.token);
   var yes = [], maybe = [];
   people_().rows.forEach(function (p) {
     if (p.status === 'yes') yes.push(p.name); else if (p.status === 'maybe') maybe.push(p.name);
