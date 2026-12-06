@@ -171,6 +171,25 @@
   $("#demoBanner").hidden = !DEMO;
   tick(); setInterval(tick, 1000); showAlready(); loadReveal();
 
+  /* ---------- travel segmented control ---------- */
+  const tabs = [...document.querySelectorAll(".seg [role=tab]")];
+  function pickTab(t, focus) {
+    tabs.forEach(x => {
+      const on = x === t;
+      x.setAttribute("aria-selected", on);
+      x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")).hidden = !on;
+    });
+    if (focus) t.focus();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => pickTab(t));
+    t.addEventListener("keydown", e => {
+      if (e.key === "ArrowRight") pickTab(tabs[(i + 1) % tabs.length], true);
+      if (e.key === "ArrowLeft") pickTab(tabs[(i + tabs.length - 1) % tabs.length], true);
+    });
+  });
+
   /* ---------- gentle snowfall ---------- */
   const cv = $("#snow"), cx = cv.getContext("2d");
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {

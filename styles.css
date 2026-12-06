@@ -134,3 +134,29 @@ footer{text-align:center;padding:30px 16px 50px}
   .maplink{margin:8px 0 0}
 }
 @media (prefers-reduced-motion:reduce){#snow{display:none}html{scroll-behavior:auto}}
+
+/* --- v3 tweaks --- */
+/* flat countdown on the yellow deadline box */
+.countdown.small{gap:0;margin-top:12px}
+.countdown.small div{background:none;border:0;border-radius:0;padding:4px 2px}
+.countdown.small div+div{border-left:1px solid rgba(184,145,70,.35)}
+.countdown.small b{color:var(--green)}
+
+/* RSVP choices as single-row chips */
+.choices{display:flex;flex-wrap:nowrap;gap:8px}
+.choices legend{float:none;width:100%}
+.choices label{flex:1 1 auto;min-width:0}
+.choices span{border-radius:999px;padding:10px 8px;text-align:center;font-size:14px;font-weight:500;white-space:nowrap}
+.choices span i{font-style:normal;margin-right:5px}
+@media (max-width:480px){.choices{gap:6px}.choices span{font-size:13px;padding:10px 4px}.choices span i{display:none}}
+
+/* parking note + segmented travel control */
+.parking{display:inline-block;margin-left:8px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
+.seg{display:flex;gap:4px;padding:4px;background:#fff;border:1.5px solid var(--line);border-radius:999px;margin:4px 0 14px}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 6px;font:600 14px var(--sans);color:var(--green);cursor:pointer;white-space:nowrap;transition:.15s}
+.seg button[aria-selected=true]{background:var(--green);color:#fff}
+.seg button:not([aria-selected=true]):hover{background:#f1ead6}
+.seg button:focus-visible{outline:3px solid var(--gold)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.panel p{margin:0 0 10px;font-size:15px}
+.panel a{color:var(--gold);font-weight:600;font-size:15px}
