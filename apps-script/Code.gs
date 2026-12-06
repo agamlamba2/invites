@@ -6,7 +6,7 @@
  * Setup: see ../README.md ("Backend setup").
  */
 var DEADLINE = new Date('2026-12-20T23:59:59+11:00').getTime();
-var MAX_PRICE = 35;
+var MAX_PRICE = 30;
 var PEOPLE = 'People';
 var DRAW = 'Draw';
 var HEAD = ['token', 'name', 'email', 'mobile', 'status', 'items', 'created', 'updated'];
@@ -34,6 +34,7 @@ function route_(r) {
     case 'wishlist': return wishlist_(r);
     case 'reveal': return reveal_(findByToken_(r.token));
     case 'lookup': return reveal_(findByNameEmail_(r.name, r.email));
+    case 'attendees': return attendees_(r);
     default: throw new Error('Unknown action');
   }
 }
@@ -101,7 +102,7 @@ function wishlist_(r) {
     var url = String(i.url || '').trim();
     var what = String(i.what || '').trim().slice(0, 100);
     if (!what) throw new Error('Each item needs a description.');
-    if (!(price > 0 && price <= MAX_PRICE)) throw new Error('Each item must cost no more than $' + MAX_PRICE + ' AUD.');
+    if (!(price > 0 && price <= MAX_PRICE)) throw new Error('Each item must cost no more than $' + MAX_PRICE + '.');
     if (!/^https?:\/\/\S+\.\S+/i.test(url)) throw new Error('Each item needs a link starting with https://');
     return { what: what, price: price, url: url.slice(0, 500) };
   });
@@ -110,6 +111,16 @@ function wishlist_(r) {
   sh.getRange(me.row, 6).setValue(JSON.stringify(items));
   sh.getRange(me.row, 8).setValue(new Date());
   return { ok: true };
+}
+
+/** Names only (never email/mobile), and only for people who have RSVP'd themselves. */
+function attendees_(r) {
+  findByToken_(r.token);
+  var yes = [], maybe = [];
+  people_().rows.forEach(function (p) {
+    if (p.status === 'yes') yes.push(p.name); else if (p.status === 'maybe') maybe.push(p.name);
+  });
+  return { ok: true, yes: yes, maybe: maybe };
 }
 
 function reveal_(me) {

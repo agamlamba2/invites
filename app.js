@@ -61,6 +61,11 @@
       const t = db.people[(idx + 1) % n];
       return Promise.resolve({ ok: true, state: "assigned", token: x.token, name: x.name, match: { name: t.name, items: t.items } });
     }
+    if (action === "attendees") {
+      if (!find(p.token)) throw new Error("Unknown RSVP");
+      const by = st => db.people.filter(x => x.status === st).map(x => x.name);
+      return Promise.resolve({ ok: true, yes: by("yes"), maybe: by("maybe") });
+    }
     return Promise.reject(new Error("Unknown action"));
   }
 
@@ -98,7 +103,7 @@
       if (!what && !price && !url) continue;
       if (!what) return err.textContent = `Item ${i + 1}: please say what it is.`;
       const pr = parseFloat(price);
-      if (!(pr > 0) || pr > C.MAX_PRICE) return err.textContent = `Item ${i + 1}: price must be more than $0 and no more than $${C.MAX_PRICE} AUD.`;
+      if (!(pr > 0) || pr > C.MAX_PRICE) return err.textContent = `Item ${i + 1}: price must be more than $0 and no more than $${C.MAX_PRICE}.`;
       if (!/^https?:\/\/\S+\.\S+/i.test(url)) return err.textContent = `Item ${i + 1}: please add a link starting with https://`;
       items.push({ what, price: pr, url });
     }
@@ -122,7 +127,17 @@
   $("#doneClose").onclick = closeModals;
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#doneModal").hidden) closeModals(); });
 
-  function showAlready() { $("#alreadyBox").hidden = !me(); }
+  function showAlready() { $("#alreadyBox").hidden = !me(); $("#guests").hidden = !me(); if (me()) loadGuests(); }
+
+  async function loadGuests() {
+    const box = $("#guestList"), m = me();
+    try {
+      const r = await api("attendees", { token: m.token });
+      const group = (title, names) => names.length
+        ? `<div class="gl-group"><h5>${title} (${names.length})</h5><ul class="chips">${names.map(n => `<li${n === m.name ? ' class="me"' : ""}>${esc(n)}</li>`).join("")}</ul></div>` : "";
+      box.innerHTML = (group("Coming", r.yes) + group("Maybe", r.maybe)) || '<p class="muted">You are the first to RSVP!</p>';
+    } catch (ex) { box.innerHTML = ""; }
+  }
   $("#editWishes").onclick = () => openWish(me().name);
   $("#openReveal").onclick = () => $("#reveal").scrollIntoView();
 
@@ -135,7 +150,7 @@
       if (r.token && !me()) setMe({ token: r.token, name: r.name });
       if (r.state === "assigned") {
         const list = (r.match.items || []).map(i => `<li>${esc(i.what)} — $${Number(i.price).toFixed(2)} · <a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">link</a></li>`).join("") || "<li>No wish list yet — get creative!</li>";
-        box.innerHTML = `<h3 class="script small">You're buying for ${esc(r.match.name)} 🎁</h3><p>Keep it secret! Their ideas (under $${C.MAX_PRICE} AUD):</p><ol>${list}</ol>`;
+        box.innerHTML = `<h3 class="script small">You're buying for ${esc(r.match.name)} 🎁</h3><p>Keep it secret! Their ideas ($${C.MAX_PRICE} or less):</p><ol>${list}</ol>`;
       } else {
         box.innerHTML = `<p>Hi ${esc(r.name || "")}! You're in the pool 🎅 — the draw happens automatically after entries close on <b>20 December</b>. Check back then.</p>`;
       }

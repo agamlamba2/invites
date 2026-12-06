@@ -7,5 +7,5 @@ window.INVITE_CONFIG = {
   // All times are Sydney (AEDT, UTC+11) in December.
   PARTY_AT: "2026-12-26T11:30:00+11:00",
   DEADLINE_AT: "2026-12-20T23:59:59+11:00",
-  MAX_PRICE: 35
+  MAX_PRICE: 30
 };

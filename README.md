@@ -1,7 +1,7 @@
 # Christmas Party invite 🎄
 
-One-page invite for the 26 Dec 2026 Christmas party (Epping): party countdown, RSVP (yes / maybe / no),
-wish-list modal (2–3 gifts under $35 AUD with links), automatic Secret Santa draw after RSVPs close on 20 Dec,
+One-page invite for the 26 Dec 2026 Christmas party (7 Smith Street, Epping NSW): party countdown, RSVP (yes / maybe / no), a "who's coming" list for guests who've RSVP'd,
+wish-list modal (2–3 gifts, $30 or less, with links), automatic Secret Santa draw after RSVPs close on 20 Dec,
 Google Maps preview and travel details.
 
 Static site (`index.html`, `styles.css`, `app.js`, `config.js`) hosted on **GitHub Pages**.
@@ -29,4 +29,4 @@ You'll see everyone's RSVP, mobile and wish list in the `People` sheet, and the 
 ## Edit details
 
 Dates, deadline and price cap live in `config.js` (and `DEADLINE`/`MAX_PRICE` at the top of `Code.gs`).
-Address text is in `index.html` — search for "Seventh Smith Street".
+Address text is in `index.html` — search for "7 Smith Street".
