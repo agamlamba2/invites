@@ -148,8 +148,10 @@
       const r = await api("attendees", { token: m.token });
       const group = (title, names) => names.length
         ? `<div class="gl-group"><h5>${title} (${names.length})</h5><ul class="chips">${names.map(n => `<li${n === m.name ? ' class="me"' : ""}>${esc(n)}</li>`).join("")}</ul></div>` : "";
-      box.innerHTML = (group("Coming", r.yes) + group("Maybe", r.maybe)) || '<p class="muted">You are the first to RSVP!</p>';
-    } catch (ex) { box.innerHTML = ""; }
+      const html = (group("Coming", r.yes) + group("Maybe", r.maybe)) || '<p class="muted">You are the first to RSVP!</p>';
+      if (box.dataset.sig !== html) { box.innerHTML = html; box.dataset.sig = html; } // only touch the DOM when the list changed
+      $("#guestNote").textContent = "Updates automatically";
+    } catch (ex) { /* keep showing the last list if a refresh fails */ if (!box.innerHTML) box.innerHTML = ""; }
   }
   $("#editWishes").onclick = () => openWish(me().name);
   $("#openReveal").onclick = () => $("#reveal").scrollIntoView();
@@ -266,6 +268,10 @@
   }
   $("#demoBanner").hidden = !DEMO;
   tick(); setInterval(tick, 1000); showAlready(); loadReveal();
+
+  // keep "Who's coming" fresh: every 60s while the page is visible, and when you return to the tab
+  setInterval(() => { if (me() && !document.hidden) loadGuests(); }, 60000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && me()) loadGuests(); });
 
   /* ---------- travel segmented control ---------- */
   const seg = $(".seg"), tabs = [...document.querySelectorAll(".seg [role=tab]")];
