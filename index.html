@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pinyon+Script&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -135,11 +135,6 @@
         <button class="btn" type="submit" id="rsvpBtn">Send RSVP</button>
         <p class="muted fine">Everyone who RSVPs — yes, maybe or no — joins the Secret Santa pool. Your email and mobile are only seen by the host.</p>
       </form>
-
-      <div id="alreadyBox" class="notice" hidden>
-        You've RSVP'd on this device. <button type="button" class="link" id="editWishes">Edit my wish list</button> ·
-        <button type="button" class="link" id="openReveal">See my Secret Santa match</button>
-      </div>
     </section>
 
     <!-- GUEST LIST (visible once you've RSVP'd) -->
@@ -151,6 +146,10 @@
 
     <section class="card" id="reveal" aria-labelledby="rv-title">
       <h2 id="rv-title" class="script small">Your Secret Santa match</h2>
+      <div id="alreadyBox" class="notice" hidden>
+        ✅ You've RSVP'd and you're in the Secret Santa pool.
+        <button type="button" class="link" id="editWishes">Edit my wish list</button>
+      </div>
       <p class="muted">Names are drawn automatically once entries close on 10 December. Come back here after that and pull the lever to find out who you're buying for — it's private to you.</p>
       <div id="revealBox"></div>
       <details class="lookup">
@@ -223,7 +222,7 @@
 
 <div class="banner" id="demoBanner" hidden>Preview mode: responses are saved only in this browser. Connect the backend (see README) to collect real RSVPs.</div>
 
-<script src="config.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

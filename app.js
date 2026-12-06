@@ -154,7 +154,6 @@
     } catch (ex) { /* keep showing the last list if a refresh fails */ if (!box.innerHTML) box.innerHTML = ""; }
   }
   $("#editWishes").onclick = () => openWish(me().name);
-  $("#openReveal").onclick = () => $("#reveal").scrollIntoView();
 
   /* ---------- reveal ---------- */
   async function loadReveal(res) {
@@ -167,7 +166,7 @@
       if (r.state === "assigned") {
         renderAssigned(box, r, !!(me() && localStorage.getItem(LS + ":revealed:" + me().token)));
       } else {
-        box.innerHTML = `<p>Hi ${esc(r.name || "")}! You're in the pool 🎅 — the draw happens automatically after entries close on <b>10 December</b>. Check back then.</p>`;
+        box.innerHTML = ""; // still waiting for the draw: the notice + explanation above already say so
       }
     } catch (ex) { box.innerHTML = `<p class="error">${esc(ex.message)}</p>`; }
   }
