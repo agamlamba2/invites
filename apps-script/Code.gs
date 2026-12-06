@@ -101,7 +101,10 @@ function findByNameEmail_(name, email) {
 function rsvp_(r) {
   var name = String(r.name || '').trim().slice(0, 80);
   var email = String(r.email || '').trim().toLowerCase().slice(0, 120);
-  var mobile = String(r.mobile || '').trim().slice(0, 30);
+  var mobile = String(r.mobile || '').replace(/\D/g, '');
+  if (mobile.indexOf('614') === 0) mobile = '0' + mobile.slice(2);
+  if (mobile && !/^04\d{8}$/.test(mobile)) throw new Error('Mobile should be 10 digits starting with 04 (or leave it blank).');
+  if (mobile) mobile = mobile.slice(0, 4) + ' ' + mobile.slice(4, 7) + ' ' + mobile.slice(7); // 0412 345 678 (stored as text so the leading 0 is kept)
   var status = String(r.status || '');
   if (name.length < 2) throw new Error('Please enter your name.');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('Please enter a valid email.');
@@ -113,7 +116,7 @@ function rsvp_(r) {
       var rw = p.rows[i].row;
       p.sh.getRange(rw, p.c.name).setValue(name);
       p.sh.getRange(rw, p.c.email).setValue(email);
-      p.sh.getRange(rw, p.c.mobile).setValue(mobile);
+      p.sh.getRange(rw, p.c.mobile).setNumberFormat('@').setValue(mobile);
       p.sh.getRange(rw, p.c.status).setValue(status);
       return { ok: true, token: p.rows[i].token };
     }
@@ -125,6 +128,7 @@ function rsvp_(r) {
   line[p.c.token - 1] = token; line[p.c.name - 1] = name; line[p.c.email - 1] = email;
   line[p.c.mobile - 1] = mobile; line[p.c.status - 1] = status; line[p.c.items - 1] = ''; line[p.c.mode - 1] = '';
   p.sh.appendRow(line);
+  p.sh.getRange(p.sh.getLastRow(), p.c.mobile).setNumberFormat('@').setValue(mobile); // keep it as text
   return { ok: true, token: token };
 }
 

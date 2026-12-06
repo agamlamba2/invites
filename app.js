@@ -73,6 +73,16 @@
 
   /* ---------- RSVP flow ---------- */
   const form = $("#rsvpForm");
+
+  // Mobile: digits only, always starting 04, shown as 04XX XXX XXX
+  function fmtMobile(v) {
+    let d = String(v).replace(/\D/g, "");
+    if (d.startsWith("614")) d = "0" + d.slice(2);   // +61 4XX… → 04XX…
+    if (d.startsWith("4")) d = "0" + d;               // 4XX… → 04XX…
+    d = d.slice(0, 10);
+    return [d.slice(0, 4), d.slice(4, 7), d.slice(7, 10)].filter(Boolean).join(" ");
+  }
+  form.elements.mobile.addEventListener("input", e => { e.target.value = fmtMobile(e.target.value); });
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const err = $("#formError"); err.textContent = "";
@@ -81,7 +91,7 @@
     if (!d.status) return err.textContent = "Please choose yes, maybe or can't make it.";
     if (d.name.length < 2) return err.textContent = "Please enter your name.";
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return err.textContent = "Please enter a valid email address.";
-    if (d.mobile && !/^[+\d][\d\s().-]{5,}$/.test(d.mobile)) return err.textContent = "That mobile number doesn't look right (or leave it blank).";
+    if (d.mobile && !/^04\d{2} \d{3} \d{3}$/.test(d.mobile)) return err.textContent = "Mobile should be 10 digits starting with 04, e.g. 0412 345 678 (or leave it blank).";
     if (Date.now() > DEADLINE) return err.textContent = "RSVPs have closed.";
     const btn = $("#rsvpBtn"); btn.disabled = true; btn.textContent = "Sending…";
     try {

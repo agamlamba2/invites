@@ -128,7 +128,7 @@
           <input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com">
         </label>
         <label class="field">Mobile <small>(optional)</small>
-          <input name="mobile" type="tel" autocomplete="tel" maxlength="30" placeholder="04xx xxx xxx">
+          <input name="mobile" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="12" pattern="04[0-9]{2} [0-9]{3} [0-9]{3}" placeholder="04XX XXX XXX">
         </label>
 
         <p class="error" id="formError" role="alert"></p>
