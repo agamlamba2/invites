@@ -9,7 +9,15 @@ var DEADLINE = new Date('2026-12-10T23:59:59+11:00').getTime();
 var MAX_PRICE = 30;
 var PEOPLE = 'People';
 var DRAW = 'Draw';
-var HEAD = ['token', 'name', 'email', 'mobile', 'status', 'items', 'mode'];
+// Columns of the People sheet. 'gifts' is the readable column (product names, hyperlinked);
+// 'gift_data' is a hidden column holding the same gifts as JSON, which the website reads back.
+var HEAD = ['token', 'name', 'email', 'mobile', 'status', 'gifts', 'mode', 'gift_data'];
+var LABEL = { gifts: 'Gifts' };
+// Header names we accept for each column (case-insensitive), so you can rename headers in the Sheet.
+var ALIASES = {
+  token: ['token'], name: ['name'], email: ['email'], mobile: ['mobile', 'phone'], status: ['status', 'rsvp'],
+  gifts: ['gifts', 'items'], mode: ['mode'], gift_data: ['gift_data']
+};
 
 function doPost(e) {
   var out;
@@ -43,32 +51,63 @@ function route_(r) {
 function sheet_(name, header) {
   var ss = SpreadsheetApp.getActive();
   var sh = ss.getSheetByName(name) || ss.insertSheet(name);
-  if (sh.getLastRow() === 0) sh.appendRow(header);
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(header);
+    if (name === PEOPLE) sh.hideColumns(HEAD.indexOf('gift_data') + 1);
+  }
   return sh;
 }
-/** Finds columns by their header name, so columns can be deleted or reordered in the Sheet safely. */
+/** Finds columns by their header name, so columns can be renamed, deleted or reordered in the Sheet safely. */
 function cols_(sh) {
   var n = Math.max(sh.getLastColumn(), 1);
   var hdr = sh.getRange(1, 1, 1, n).getValues()[0];
   var c = {};
-  hdr.forEach(function (h, i) { if (h !== '') c[String(h).trim()] = i + 1; });
+  hdr.forEach(function (h, i) {
+    var key = String(h).trim().toLowerCase();
+    if (!key) return;
+    Object.keys(ALIASES).forEach(function (k) { if (!c[k] && ALIASES[k].indexOf(key) >= 0) c[k] = i + 1; });
+  });
   HEAD.forEach(function (name) {
     if (!c[name]) { // a needed column is missing: add it at the end
       var col = sh.getLastColumn() + 1;
-      sh.getRange(1, col).setValue(name);
+      sh.getRange(1, col).setValue(LABEL[name] || name);
+      if (name === 'gift_data') sh.hideColumns(col);
       c[name] = col;
     }
   });
   return c;
 }
+function parseItems_(s) {
+  try { var a = JSON.parse(s); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+/** Writes the readable Gifts cell: one line per product, each name hyperlinked to its URL. */
+function showGifts_(sh, row, col, items, mode) {
+  var cell = sh.getRange(row, col);
+  if (!items.length) {
+    cell.setValue(mode === 'dealer' ? "Dealer's Choice" : '');
+    return;
+  }
+  var text = items.map(function (i) { return i.what; }).join('\n');
+  var b = SpreadsheetApp.newRichTextValue().setText(text);
+  var pos = 0;
+  items.forEach(function (i) { b.setLinkUrl(pos, pos + i.what.length, i.url); pos += i.what.length + 1; });
+  cell.setRichTextValue(b.build()).setWrap(true);
+}
 function people_() {
-  var sh = sheet_(PEOPLE, HEAD);
+  var sh = sheet_(PEOPLE, HEAD.map(function (h) { return LABEL[h] || h; }));
   var c = cols_(sh);
   var vals = sh.getDataRange().getValues();
-  var rows = [];
+  var rows = [], legacy = [];
   for (var i = 1; i < vals.length; i++) {
     var v = vals[i];
     if (!v[c.token - 1]) continue; // skip blank rows
+    var mode = v[c.mode - 1] === 'dealer' ? 'dealer' : 'ideas';
+    var data = v[c.gift_data - 1], shown = v[c.gifts - 1], items = [];
+    if (data) items = parseItems_(data);
+    else if (typeof shown === 'string' && shown.charAt(0) === '[') { // older rows: JSON was stored in the Gifts column
+      items = parseItems_(shown);
+      legacy.push({ row: i + 1, items: items, mode: mode });
+    }
     rows.push({
       row: i + 1,
       token: String(v[c.token - 1]),
@@ -76,10 +115,14 @@ function people_() {
       email: String(v[c.email - 1]).toLowerCase(),
       mobile: v[c.mobile - 1],
       status: v[c.status - 1],
-      items: v[c.items - 1] ? JSON.parse(v[c.items - 1]) : [],
-      mode: v[c.mode - 1] === 'dealer' ? 'dealer' : 'ideas'
+      items: items,
+      mode: mode
     });
   }
+  legacy.forEach(function (l) { // one-time tidy-up: move JSON to the hidden column, show names + links instead
+    sh.getRange(l.row, c.gift_data).setValue(JSON.stringify(l.items));
+    showGifts_(sh, l.row, c.gifts, l.items, l.mode);
+  });
   return { sh: sh, c: c, rows: rows };
 }
 function findByToken_(t) {
@@ -126,7 +169,7 @@ function rsvp_(r) {
   var line = [];
   for (var k = 0; k < p.sh.getLastColumn(); k++) line.push('');
   line[p.c.token - 1] = token; line[p.c.name - 1] = name; line[p.c.email - 1] = email;
-  line[p.c.mobile - 1] = mobile; line[p.c.status - 1] = status; line[p.c.items - 1] = ''; line[p.c.mode - 1] = '';
+  line[p.c.mobile - 1] = mobile; line[p.c.status - 1] = status; line[p.c.gifts - 1] = ''; line[p.c.mode - 1] = ''; line[p.c.gift_data - 1] = '';
   p.sh.appendRow(line);
   p.sh.getRange(p.sh.getLastRow(), p.c.mobile).setNumberFormat('@').setValue(mobile); // keep it as text
   return { ok: true, token: token };
@@ -137,8 +180,9 @@ function wishlist_(r) {
   var mode = r.mode === 'dealer' ? 'dealer' : 'ideas';
   var p = people_(), sh = p.sh;
   if (mode === 'dealer') { // "Dealer's Choice": no ideas, the gift giver picks a surprise
-    sh.getRange(me.row, p.c.items).setValue('[]');
+    sh.getRange(me.row, p.c.gift_data).setValue('[]');
     sh.getRange(me.row, p.c.mode).setValue('dealer');
+    showGifts_(sh, me.row, p.c.gifts, [], 'dealer');
     return { ok: true };
   }
   var items = (r.items || []).slice(0, 3).map(function (i) {
@@ -151,8 +195,9 @@ function wishlist_(r) {
     return { what: what, price: price, url: url.slice(0, 500) };
   });
   if (items.length < 2) throw new Error('Please add at least 2 gift ideas, or choose Dealer\'s Choice.');
-  sh.getRange(me.row, p.c.items).setValue(JSON.stringify(items));
+  sh.getRange(me.row, p.c.gift_data).setValue(JSON.stringify(items));
   sh.getRange(me.row, p.c.mode).setValue('ideas');
+  showGifts_(sh, me.row, p.c.gifts, items, 'ideas');
   return { ok: true };
 }
 
