@@ -5,7 +5,7 @@
  *
  * Setup: see ../README.md ("Backend setup").
  */
-var DEADLINE = new Date('2026-12-20T23:59:59+11:00').getTime();
+var DEADLINE = new Date('2026-12-10T23:59:59+11:00').getTime();
 var MAX_PRICE = 30;
 var PEOPLE = 'People';
 var DRAW = 'Draw';

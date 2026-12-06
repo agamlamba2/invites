@@ -120,7 +120,7 @@
       $("#privateLink").value = link;
       $("#doneText").textContent = m.status === "no"
         ? "Thanks for letting us know — you're still in the Secret Santa pool, so your match will get a gift to you."
-        : "Your RSVP and wish list are saved, and you're in the Secret Santa pool. Names are drawn automatically after 20 December.";
+        : "Your RSVP and wish list are saved, and you're in the Secret Santa pool. Names are drawn automatically after 10 December.";
       $("#doneModal").hidden = false;
       form.reset(); tick(); showAlready(); loadReveal();
     } catch (ex) { err.textContent = ex.message; }
@@ -165,7 +165,7 @@
       if (r.state === "assigned") {
         renderAssigned(box, r, !!(me() && localStorage.getItem(LS + ":revealed:" + me().token)));
       } else {
-        box.innerHTML = `<p>Hi ${esc(r.name || "")}! You're in the pool 🎅 — the draw happens automatically after entries close on <b>20 December</b>. Check back then.</p>`;
+        box.innerHTML = `<p>Hi ${esc(r.name || "")}! You're in the pool 🎅 — the draw happens automatically after entries close on <b>10 December</b>. Check back then.</p>`;
       }
     } catch (ex) { box.innerHTML = `<p class="error">${esc(ex.message)}</p>`; }
   }
@@ -242,7 +242,7 @@
   /* ---------- share invite (with instructions) ---------- */
   $("#shareBtn").addEventListener("click", async () => {
     const url = location.origin + location.pathname;
-    const text = `Hi! 🎄 We'd like to invite you to our Christmas Party on Saturday 26 December 2026, 11:30 AM at 7 Smith Street, Epping NSW.\n\nHow it works:\n1. Open the invite and RSVP (yes, maybe or can't make it) by 20 December.\n2. Add 2–3 Secret Santa gift hints ($${C.MAX_PRICE} or less) — or choose Dealer's Choice to get a surprise.\n3. After 20 December, come back and pull the lever to randomly find out who you're gifting.\n4. Bring a dish or drink to share, and wear your Christmas casuals!\n\n${url}`;
+    const text = `Hi! 🎄 We'd like to invite you to our Christmas Party on Saturday 26 December 2026, 11:30 AM at 7 Smith Street, Epping NSW.\n\nHow it works:\n1. Open the invite and RSVP (yes, maybe or can't make it) by 10 December.\n2. Add 2–3 Secret Santa gift hints ($${C.MAX_PRICE} or less) — or choose Dealer's Choice to get a surprise.\n3. After 10 December, come back and pull the lever to randomly find out who you're gifting.\n4. Bring a dish or drink to share, and wear your Christmas casuals!\n\n${url}`;
     const btn = $("#shareBtn");
     try {
       if (navigator.share) { await navigator.share({ title: "Lamba Christmas Party", text }); return; }
