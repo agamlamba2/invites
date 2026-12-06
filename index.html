@@ -6,7 +6,7 @@
 <title>Lamba Christmas Party · 26 December 2026 · Epping</title>
 <meta name="description" content="Join us for a festive Christmas celebration! 26 December 2026, 11:30 AM, 7 Smith Street, Epping NSW. RSVP and join the Secret Santa by 20 December.">
 <meta property="og:title" content="You're invited · Lamba Christmas Party 2026">
-<meta property="og:description" content="26th December, 11:30 AM · Epping · Secret Santa (gift limit $30). RSVP by 20 December.">
+<meta property="og:description" content="26 Dec 2026, 11:30 AM · Epping. RSVP by 20 Dec, add Secret Santa gift hints (or choose Dealer's Choice for a surprise), then find out who you're gifting. Gift limit $30.">
 <meta property="og:image" content="assets/og.jpg">
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#f6f0e2">
@@ -28,6 +28,7 @@
     <div><b data-u="m">--</b><span>minutes</span></div>
     <div><b data-u="s">--</b><span>seconds</span></div>
   </div>
+  <button type="button" class="btn ghost share" id="shareBtn">📨 Share this invite</button>
 </header>
 
 <main class="grid">
@@ -49,6 +50,16 @@
       <p class="activity">We will be having the fun activity of</p>
       <p class="script gold santa">Secret Santa</p>
       <p class="pill">🎁 Gift limit: $30</p>
+    </section>
+
+    <section class="card" id="how" aria-labelledby="how-title">
+      <h2 id="how-title" class="script small">How it works</h2>
+      <ol class="steps">
+        <li><b>RSVP</b> to the invite — yes, maybe or can't make it — by 20 December.</li>
+        <li><b>Add 2–3 gift hints</b> ($30 or less, with a link), or choose <b>Dealer's Choice</b> to get a surprise.</li>
+        <li>After 20 December, <b>pull the lever</b> to randomly find out who you're Secret Santa for.</li>
+        <li>Pick from their ideas — or buy your own surprise — and <b>bring it along</b> with a dish or drink.</li>
+      </ol>
     </section>
 
     <section class="card" id="location" aria-labelledby="loc-title">
@@ -135,7 +146,7 @@
 
     <section class="card" id="reveal" aria-labelledby="rv-title">
       <h2 id="rv-title" class="script small">Your Secret Santa match</h2>
-      <p class="muted">Names are drawn automatically once entries close on 20 December. Come back here after that to find out who you're buying for — it's private to you.</p>
+      <p class="muted">Names are drawn automatically once entries close on 20 December. Come back here after that and pull the lever to find out who you're buying for — it's private to you.</p>
       <div id="revealBox"></div>
       <details class="lookup">
         <summary>On a different device? Look yourself up</summary>
@@ -157,8 +168,15 @@
 <div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="wm-title" hidden>
   <div class="sheet">
     <h2 id="wm-title" class="script small">Your Secret Santa wish list</h2>
-    <p>Thanks, <b id="wmName"></b>! Add <b>2–3 things</b> you'd love, each <b>$30 or less</b>, with a link to where it can be found. Your Secret Santa will see these.</p>
+    <p>Thanks, <b id="wmName"></b>! Tell your Secret Santa what to get you.</p>
     <form id="wishForm" novalidate>
+      <fieldset class="choices modes">
+        <legend class="sr">How would you like to be gifted?</legend>
+        <label><input type="radio" name="mode" value="ideas" checked><span><i>🎁</i>I'll add gift ideas</span></label>
+        <label><input type="radio" name="mode" value="dealer"><span><i>🎲</i>Dealer's Choice</span></label>
+      </fieldset>
+      <p class="mode-note" id="modeNote">Add <b>2–3 things</b> you'd love, each <b>$30 or less</b>, with a link to where it can be found. Your Secret Santa will see these.</p>
+      <div id="wishFields">
       <div class="wish" data-i="0">
         <span class="n">1</span>
         <input name="what0" placeholder="What is it?" maxlength="100" required>
@@ -176,6 +194,7 @@
         <input name="what2" placeholder="What is it? (optional)" maxlength="100">
         <input name="price2" type="number" inputmode="decimal" min="0.01" max="30" step="0.01" placeholder="Price $">
         <input name="url2" type="url" placeholder="https://link-to-item">
+      </div>
       </div>
       <p class="error" id="wishError" role="alert"></p>
       <button class="btn" type="submit" id="wishBtn">Enter me into Secret Santa 🎅</button>

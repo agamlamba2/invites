@@ -5,6 +5,8 @@
   const DEADLINE = new Date(C.DEADLINE_AT).getTime();
   const LS = "xmas2026";
   const DEMO = !C.API_URL;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const PREVIEW = new URLSearchParams(location.search).get("preview") === "reveal";
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
   /* ---------- countdowns ---------- */
@@ -50,16 +52,16 @@
       Object.assign(x, { name: p.name, email: p.email.toLowerCase(), mobile: p.mobile, status: p.status });
       save(); return Promise.resolve({ ok: true, token: x.token });
     }
-    if (action === "wishlist") { const x = find(p.token); if (!x) throw new Error("Unknown RSVP"); x.items = p.items; save(); return Promise.resolve({ ok: true }); }
+    if (action === "wishlist") { const x = find(p.token); if (!x) throw new Error("Unknown RSVP"); x.items = p.items; x.mode = p.mode; save(); return Promise.resolve({ ok: true }); }
     if (action === "reveal" || action === "lookup") {
       const x = action === "reveal" ? find(p.token) : db.people.find(q => q.email === p.email.toLowerCase() && q.name.toLowerCase() === p.name.trim().toLowerCase());
       if (!x) throw new Error("We couldn't find that RSVP.");
       if (Date.now() <= DEADLINE && !p.force) return Promise.resolve({ ok: true, state: "waiting", token: x.token, name: x.name, count: db.people.length });
-      const ids = db.people.map(q => q.token);
-      const idx = ids.indexOf(x.token), n = ids.length;
-      if (n < 2) return Promise.resolve({ ok: true, state: "waiting", token: x.token, name: x.name, count: n });
-      const t = db.people[(idx + 1) % n];
-      return Promise.resolve({ ok: true, state: "assigned", token: x.token, name: x.name, match: { name: t.name, items: t.items } });
+      const pool = db.people.filter(q => q.mode === "dealer" || (q.items || []).length >= 2);
+      const idx = pool.indexOf(x), n = pool.length;
+      if (n < 2 || idx < 0) return Promise.resolve({ ok: true, state: "waiting", token: x.token, name: x.name, count: n });
+      const t = pool[(idx + 1) % n];
+      return Promise.resolve({ ok: true, state: "assigned", token: x.token, name: x.name, pool: pool.map(q => q.name), match: { name: t.name, mode: t.mode, items: t.items } });
     }
     if (action === "attendees") {
       if (!find(p.token)) throw new Error("Unknown RSVP");
@@ -98,7 +100,8 @@
     e.preventDefault();
     const err = $("#wishError"); err.textContent = "";
     const f = new FormData(e.target), items = [];
-    for (let i = 0; i < 3; i++) {
+    const mode = f.get("mode") === "dealer" ? "dealer" : "ideas";
+    for (let i = 0; i < 3 && mode === "ideas"; i++) {
       const what = (f.get("what" + i) || "").trim(), price = f.get("price" + i), url = (f.get("url" + i) || "").trim();
       if (!what && !price && !url) continue;
       if (!what) return err.textContent = `Item ${i + 1}: please say what it is.`;
@@ -107,12 +110,12 @@
       if (!/^https?:\/\/\S+\.\S+/i.test(url)) return err.textContent = `Item ${i + 1}: please add a link starting with https://`;
       items.push({ what, price: pr, url });
     }
-    if (items.length < 2) return err.textContent = "Please add at least 2 gift ideas.";
+    if (mode === "ideas" && items.length < 2) return err.textContent = "Please add at least 2 gift ideas, or choose Dealer's Choice.";
     const btn = $("#wishBtn"); btn.disabled = true;
     try {
-      await api("wishlist", { token: me().token, items });
+      await api("wishlist", { token: me().token, mode, items });
       closeModals();
-      const m = me(); m.wishes = items.length; setMe(m);
+      const m = me(); m.wishes = items.length; m.mode = mode; setMe(m);
       const link = linkFor(m.token);
       $("#privateLink").value = link;
       $("#doneText").textContent = m.status === "no"
@@ -123,6 +126,16 @@
     } catch (ex) { err.textContent = ex.message; }
     btn.disabled = false;
   });
+  // Ideas vs Dealer's Choice toggle
+  const NOTE_IDEAS = `Add <b>2–3 things</b> you'd love, each <b>$${C.MAX_PRICE} or less</b>, with a link to where it can be found. Your Secret Santa will see these.`;
+  const NOTE_DEALER = `Your Secret Santa will pick something for you — a surprise! They'll keep it to $${C.MAX_PRICE} or less.`;
+  document.querySelectorAll('#wishForm [name=mode]').forEach(r => r.addEventListener("change", () => {
+    const dealer = $("#wishForm [name=mode]:checked").value === "dealer";
+    $("#wishFields").hidden = dealer;
+    $("#modeNote").innerHTML = dealer ? NOTE_DEALER : NOTE_IDEAS;
+    $("#wishError").textContent = "";
+  }));
+
   $("#copyLink").onclick = async () => { try { await navigator.clipboard.writeText($("#privateLink").value); $("#copyLink").textContent = "Copied ✓"; } catch (e) { $("#privateLink").select(); } };
   $("#doneClose").onclick = closeModals;
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#doneModal").hidden) closeModals(); });
@@ -143,19 +156,102 @@
 
   /* ---------- reveal ---------- */
   async function loadReveal(res) {
+    if (PREVIEW) return;
     const box = $("#revealBox");
     try {
       const r = res || (me() ? await api("reveal", { token: me().token }) : null);
       if (!r) { box.innerHTML = ""; return; }
       if (r.token && !me()) setMe({ token: r.token, name: r.name });
       if (r.state === "assigned") {
-        const list = (r.match.items || []).map(i => `<li>${esc(i.what)} — $${Number(i.price).toFixed(2)} · <a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">link</a></li>`).join("") || "<li>No wish list yet — get creative!</li>";
-        box.innerHTML = `<h3 class="script small">You're buying for ${esc(r.match.name)} 🎁</h3><p>Keep it secret! Their ideas ($${C.MAX_PRICE} or less):</p><ol>${list}</ol>`;
+        renderAssigned(box, r, !!(me() && localStorage.getItem(LS + ":revealed:" + me().token)));
       } else {
         box.innerHTML = `<p>Hi ${esc(r.name || "")}! You're in the pool 🎅 — the draw happens automatically after entries close on <b>20 December</b>. Check back then.</p>`;
       }
     } catch (ex) { box.innerHTML = `<p class="error">${esc(ex.message)}</p>`; }
   }
+  /* ---- lotto-style reveal: pull the lever, names spin down the reel and land on your match ---- */
+  const nameDiv = (n, cls) => `<div${cls ? ` class="${cls}"` : ""}>${esc(n)}</div>`;
+  const nameCls = n => (n.length > 16 ? "long" : "");
+
+  function resultHTML(r) {
+    const m = r.match, first = esc(String(m.name).split(" ")[0]);
+    let body;
+    if (m.mode === "dealer") {
+      body = `<div class="dealer">🎲 <b>${first} chose Dealer's Choice!</b><br>Buy anything you think they'd love — up to $${C.MAX_PRICE}.</div>`;
+    } else if ((m.items || []).length) {
+      const list = m.items.map(i => `<li>${esc(i.what)} — <b>$${Number(i.price).toFixed(2)}</b><br><a href="${esc(i.url)}" target="_blank" rel="noopener nofollow">View item →</a></li>`).join("");
+      body = `<p class="lead">Pick one of ${first}'s ideas — or buy your own surprise (up to $${C.MAX_PRICE}):</p><ol>${list}</ol>`;
+    } else {
+      body = `<div class="dealer">${first} hasn't listed any ideas — buy your own surprise (up to $${C.MAX_PRICE})!</div>`;
+    }
+    return `<div class="result">${body}<p class="fine muted">🤫 Keep it secret until the party!</p></div>`;
+  }
+
+  function renderAssigned(box, r, already, preview) {
+    const win = r.match.name, h = 84;
+    if (already || calm.matches) {          // already revealed before (or reduced motion): show straight away
+      box.innerHTML = `<div class="slot"><div class="reel-wrap"><div class="reel landed"><div class="strip">${nameDiv(win, nameCls(win))}</div></div></div></div>${resultHTML(r)}`;
+      if (!already && !preview) localStorage.setItem(LS + ":revealed:" + (me() || {}).token, "1");
+      return;
+    }
+    // build a long strip of shuffled names that ends on the winner
+    const others = (r.pool && r.pool.length ? r.pool : [win]).filter(n => n !== win);
+    const names = others.length ? others : ["🎁", "🎄", "🎅"];
+    const seq = [];
+    for (let i = 0; i < 34; i++) seq.push(names[Math.floor(Math.random() * names.length)]);
+    seq.push(win);
+    box.innerHTML = `<div class="slot">
+      <div class="reel-wrap">
+        <div class="reel" aria-live="polite"><div class="strip">${seq.map(n => nameDiv(n, nameCls(n))).join("")}</div></div>
+        <button type="button" class="lever" aria-label="Pull the lever to reveal your Secret Santa match"><i class="stick"></i><i class="ball"></i><i class="base"></i></button>
+      </div>
+      <p class="slot-hint">🎰 Pull the lever to find out who you're gifting!</p></div>`;
+    const lever = box.querySelector(".lever"), reel = box.querySelector(".reel"), strip = box.querySelector(".strip");
+    // start the reel showing the first name; the strip's final slot is the winner
+    lever.addEventListener("click", () => {
+      lever.disabled = true; lever.classList.add("pulled");
+      box.querySelector(".slot-hint").textContent = "Good luck… 🍀";
+      const dist = (seq.length - 1) * h;
+      setTimeout(() => {
+        const anim = strip.animate([
+          { transform: "translateY(0)" },
+          { transform: `translateY(${-dist - 12}px)`, offset: .94 },
+          { transform: `translateY(${-dist}px)` }
+        ], { duration: 5200, easing: "cubic-bezier(.2,.7,.2,1)", fill: "forwards" });
+        setTimeout(() => lever.classList.remove("pulled"), 700);
+        anim.onfinish = () => {
+          strip.style.transform = `translateY(${-dist}px)`;
+          reel.classList.add("landed");
+          if (!preview) localStorage.setItem(LS + ":revealed:" + me().token, "1");
+          box.querySelector(".slot-hint").remove();
+          lever.remove();
+          box.querySelector(".slot").insertAdjacentHTML("afterend", resultHTML(r));
+        };
+      }, 380);
+    });
+  }
+
+  // ?preview=reveal lets you try the lotto effect now, before the draw exists (sample data only)
+  if (PREVIEW) {
+    const sample = { ok: true, state: "assigned", name: "You", pool: ["Alex Lamba", "Priya Nair", "Sam Wilson", "Jordan Lee", "Mei Chen", "Tom Baker", "Aisha Khan", "Chris Rossi"],
+      match: { name: "Priya Nair", mode: "ideas", items: [{ what: "Scented candle", price: 18, url: "https://example.com/candle" }, { what: "Board game", price: 29.95, url: "https://example.com/game" }] } };
+    $("#reveal").scrollIntoView();
+    renderAssigned($("#revealBox"), sample, false, true);
+  }
+
+  /* ---------- share invite (with instructions) ---------- */
+  $("#shareBtn").addEventListener("click", async () => {
+    const url = location.origin + location.pathname;
+    const text = `Hi! 🎄 We'd like to invite you to our Christmas Party on Saturday 26 December 2026, 11:30 AM at 7 Smith Street, Epping NSW.\n\nHow it works:\n1. Open the invite and RSVP (yes, maybe or can't make it) by 20 December.\n2. Add 2–3 Secret Santa gift hints ($${C.MAX_PRICE} or less) — or choose Dealer's Choice to get a surprise.\n3. After 20 December, come back and pull the lever to randomly find out who you're gifting.\n4. Bring a dish or drink to share, and wear your Christmas casuals!\n\n${url}`;
+    const btn = $("#shareBtn");
+    try {
+      if (navigator.share) { await navigator.share({ title: "Lamba Christmas Party", text }); return; }
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied! Paste it into your message ✓";
+      setTimeout(() => btn.textContent = "📨 Share this invite", 3500);
+    } catch (e) { /* share dialog dismissed */ }
+  });
+
   $("#lookupForm").addEventListener("submit", async e => {
     e.preventDefault();
     const f = new FormData(e.target);
@@ -175,7 +271,6 @@
   const seg = $(".seg"), tabs = [...document.querySelectorAll(".seg [role=tab]")];
   const gel = document.createElement("span");
   gel.className = "gel"; gel.setAttribute("aria-hidden", "true"); seg.prepend(gel);
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   let gelPos = null;
   // Gel effect: the pill stretches toward its target, squashes slightly mid-move, then settles with a bounce.
   function moveGel(t, animate) {

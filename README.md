@@ -26,6 +26,18 @@ You'll see everyone's RSVP, mobile and wish list in the `People` sheet, and the 
 - After 20 Dec 23:59 (Sydney), one random loop is drawn: each person gives to the next, so nobody gets themselves and everyone gives and receives exactly once.
 - After finishing, each guest gets a private link (`?me=<token>`), saved on their device. Anyone on a new device can use "Look yourself up" (name + email).
 
+## Updating the backend later
+
+If `apps-script/Code.gs` changes: paste the new code over the old in Apps Script, save, then
+**Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy**. The web-app URL stays the same.
+
+## Secret Santa details
+
+- Guests either add 2–3 gift ideas (with links, $30 or less) or choose **Dealer's Choice** (the gift giver picks a surprise).
+- After 20 Dec the guest pulls a lever and a lotto-style reel spins to their match, then shows that person's ideas (or the Dealer's Choice note).
+- Preview the reel any time with `?preview=reveal` on the site URL (sample names only, nothing is saved).
+- "Share this invite" copies (or opens the phone share sheet with) a ready-made message containing the how-it-works steps and the link.
+
 ## Edit details
 
 Dates, deadline and price cap live in `config.js` (and `DEADLINE`/`MAX_PRICE` at the top of `Code.gs`).

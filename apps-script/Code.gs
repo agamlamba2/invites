@@ -9,7 +9,7 @@ var DEADLINE = new Date('2026-12-20T23:59:59+11:00').getTime();
 var MAX_PRICE = 30;
 var PEOPLE = 'People';
 var DRAW = 'Draw';
-var HEAD = ['token', 'name', 'email', 'mobile', 'status', 'items', 'created', 'updated'];
+var HEAD = ['token', 'name', 'email', 'mobile', 'status', 'items', 'created', 'updated', 'mode'];
 
 function doPost(e) {
   var out;
@@ -48,11 +48,12 @@ function sheet_(name, header) {
 }
 function people_() {
   var sh = sheet_(PEOPLE, HEAD);
+  if (sh.getRange(1, 9).getValue() === '') sh.getRange(1, 9).setValue('mode'); // older sheets: add the new column header
   var vals = sh.getDataRange().getValues();
   var rows = [];
   for (var i = 1; i < vals.length; i++) {
     var v = vals[i];
-    rows.push({ row: i + 1, token: String(v[0]), name: v[1], email: String(v[2]).toLowerCase(), mobile: v[3], status: v[4], items: v[5] ? JSON.parse(v[5]) : [] });
+    rows.push({ row: i + 1, token: String(v[0]), name: v[1], email: String(v[2]).toLowerCase(), mobile: v[3], status: v[4], items: v[5] ? JSON.parse(v[5]) : [], mode: v[8] === 'dealer' ? 'dealer' : 'ideas' });
   }
   return { sh: sh, rows: rows };
 }
@@ -97,6 +98,14 @@ function rsvp_(r) {
 
 function wishlist_(r) {
   var me = findByToken_(r.token);
+  var mode = r.mode === 'dealer' ? 'dealer' : 'ideas';
+  var sh = people_().sh;
+  if (mode === 'dealer') { // "Dealer's Choice": no ideas, the gift giver picks a surprise
+    sh.getRange(me.row, 6).setValue('[]');
+    sh.getRange(me.row, 9).setValue('dealer');
+    sh.getRange(me.row, 8).setValue(new Date());
+    return { ok: true };
+  }
   var items = (r.items || []).slice(0, 3).map(function (i) {
     var price = Number(i.price);
     var url = String(i.url || '').trim();
@@ -106,9 +115,9 @@ function wishlist_(r) {
     if (!/^https?:\/\/\S+\.\S+/i.test(url)) throw new Error('Each item needs a link starting with https://');
     return { what: what, price: price, url: url.slice(0, 500) };
   });
-  if (items.length < 2) throw new Error('Please add at least 2 gift ideas.');
-  var sh = people_().sh;
+  if (items.length < 2) throw new Error('Please add at least 2 gift ideas, or choose Dealer\'s Choice.');
   sh.getRange(me.row, 6).setValue(JSON.stringify(items));
+  sh.getRange(me.row, 9).setValue('ideas');
   sh.getRange(me.row, 8).setValue(new Date());
   return { ok: true };
 }
@@ -132,18 +141,23 @@ function reveal_(me) {
   for (var i = 1; i < d.length; i++) {
     if (String(d[i][0]) === me.token) {
       var t = findByToken_(d[i][1]);
-      return { ok: true, state: 'assigned', token: me.token, name: me.name, match: { name: t.name, items: t.items } };
+      // names of everyone in the draw, used for the spinning "lotto" reel on the site
+      var pool = people_().rows.filter(inPool_).map(function (p) { return p.name; });
+      return { ok: true, state: 'assigned', token: me.token, name: me.name, pool: pool,
+               match: { name: t.name, mode: t.mode, items: t.items } };
     }
   }
   return { ok: true, state: 'waiting', token: me.token, name: me.name, note: 'You were not in the draw (no wish list submitted before entries closed).' };
 }
 
 /* ---------- the draw ---------- */
+function inPool_(p) { return p.mode === 'dealer' || p.items.length >= 2; }
+
 function ensureDraw_() {
   var sh = sheet_(DRAW, ['giver', 'receiver']);
   if (sh.getLastRow() > 1) return; // already drawn
-  // Everyone who finished sign-up (RSVP + wish list) is in the pool.
-  var pool = people_().rows.filter(function (p) { return p.items.length >= 2; }).map(function (p) { return p.token; });
+  // Everyone who finished sign-up (RSVP + wish list or Dealer's Choice) is in the pool.
+  var pool = people_().rows.filter(inPool_).map(function (p) { return p.token; });
   if (pool.length < 2) return;
   for (var i = pool.length - 1; i > 0; i--) { // Fisher–Yates shuffle
     var j = Math.floor(Math.random() * (i + 1));
