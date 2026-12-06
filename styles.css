@@ -176,10 +176,10 @@ footer{text-align:center;padding:30px 16px 50px}
 .modes span{padding:12px 10px}
 .mode-note{margin:0 0 14px;color:var(--muted);font-size:15px}
 .share{margin-top:18px;padding:10px 24px}
-.steps{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;gap:12px}
-.steps li{counter-increment:s;display:flex;gap:14px;align-items:flex-start}
-.steps li::before{content:counter(s);flex:none;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;
-  font:600 15px/30px var(--sans);text-align:center;border:2px solid var(--gold-2)}
+.steps{margin:0;padding-left:22px;font-size:17px;line-height:1.5}
+.steps li{margin:0 0 10px;padding-left:4px}
+.steps li:last-child{margin-bottom:0}
+.steps li::marker{color:var(--gold)}
 
 .slot{margin:6px 0}
 .reel-wrap{display:flex;align-items:center;justify-content:center;gap:12px}
