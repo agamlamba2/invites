@@ -154,8 +154,18 @@ footer{text-align:center;padding:30px 16px 50px}
 .parking{display:inline-block;margin-left:8px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
 .seg{display:flex;gap:4px;padding:4px;background:#fff;border:1.5px solid var(--line);border-radius:999px;margin:4px 0 14px}
 .seg button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 6px;font:600 14px var(--sans);color:var(--green);cursor:pointer;white-space:nowrap;transition:.15s}
-.seg button[aria-selected=true]{background:var(--green);color:#fff}
-.seg button:not([aria-selected=true]):hover{background:#f1ead6}
+.seg{position:relative}
+.seg button{position:relative;z-index:1;transition:color .3s}
+.seg button[aria-selected=true]{background:transparent;color:#fff}
+.seg button:not([aria-selected=true]):hover{color:var(--gold)}
+/* the gel pill that slides behind the active segment */
+.seg .gel{position:absolute;z-index:0;top:4px;bottom:4px;left:0;width:0;border-radius:999px;pointer-events:none;
+  background:radial-gradient(120% 140% at 30% 0%,#5b7d66 0%,#3a5a45 45%,#2a4331 100%);
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.38),inset 0 -4px 8px rgba(0,0,0,.28),0 6px 14px rgba(47,74,55,.35);
+  will-change:left,width,transform}
+.panel:not([hidden]){animation:panelIn .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.panel:not([hidden]){animation:none}}
 .seg button:focus-visible{outline:3px solid var(--gold)}
 .panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
 .panel p{margin:0 0 10px;font-size:15px}

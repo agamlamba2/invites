@@ -172,8 +172,31 @@
   tick(); setInterval(tick, 1000); showAlready(); loadReveal();
 
   /* ---------- travel segmented control ---------- */
-  const tabs = [...document.querySelectorAll(".seg [role=tab]")];
+  const seg = $(".seg"), tabs = [...document.querySelectorAll(".seg [role=tab]")];
+  const gel = document.createElement("span");
+  gel.className = "gel"; gel.setAttribute("aria-hidden", "true"); seg.prepend(gel);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  let gelPos = null;
+  // Gel effect: the pill stretches toward its target, squashes slightly mid-move, then settles with a bounce.
+  function moveGel(t, animate) {
+    const to = { l: t.offsetLeft, w: t.offsetWidth };
+    if (animate && gelPos && !calm.matches && gel.animate && (gelPos.l !== to.l)) {
+      const a = gelPos, l = Math.min(a.l, to.l), r = Math.max(a.l + a.w, to.l + to.w);
+      gel.animate([
+        { left: a.l + "px", width: a.w + "px", transform: "scale(1,1)" },
+        { left: l + "px", width: (r - l) + "px", transform: "scale(1,.84)", offset: .45 },
+        { left: to.l + "px", width: to.w + "px", transform: "scale(1,1)" }
+      ], { duration: 640, easing: "cubic-bezier(.3,1.3,.5,1)" });
+    }
+    gel.style.left = to.l + "px"; gel.style.width = to.w + "px"; gelPos = to;
+  }
+  const activeTab = () => tabs.find(x => x.getAttribute("aria-selected") === "true");
+  const settle = () => moveGel(activeTab(), false);
+  settle(); addEventListener("resize", settle);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(settle);
+
   function pickTab(t, focus) {
+    moveGel(t, true);
     tabs.forEach(x => {
       const on = x === t;
       x.setAttribute("aria-selected", on);
