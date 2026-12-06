@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Christmas Party · 26 December 2026 · Epping</title>
+<meta name="description" content="Join us for a festive Christmas celebration! 26 December 2026, 11:30 AM, Epping. RSVP and join the Secret Santa by 20 December.">
+<meta property="og:title" content="You're invited · Christmas Party 2026">
+<meta property="og:description" content="26th December, 11:30 AM · Epping · Secret Santa (gift limit $35 AUD). RSVP by 20 December.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f6f0e2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pinyon+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<header class="hero">
+  <img class="hero-art" src="assets/top.jpg" alt="" aria-hidden="true">
+  <div class="hero-inner">
+    <svg class="holly" viewBox="0 0 64 32" aria-hidden="true"><g fill="#b89146"><path d="M32 14c-4-9-14-12-24-8 3 8 12 12 24 8zM32 14c4-9 14-12 24-8-3 8-12 12-24 8z"/><circle cx="29" cy="18" r="4"/><circle cx="35" cy="18" r="4"/><circle cx="32" cy="23" r="4"/></g></svg>
+    <h1 class="script">Christmas<br>Party</h1>
+    <div class="flourish" aria-hidden="true"></div>
+    <p class="lede">Join us for a festive Christmas celebration!</p>
+
+    <ul class="details">
+      <li><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>26th December 2026</span></li>
+      <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>11:30 AM</span></li>
+      <li><svg viewBox="0 0 24 24"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Epping, Seventh Smith Street</span></li>
+    </ul>
+
+    <div class="divider"><span>❄</span></div>
+    <p class="activity">We will be having the fun activity of</p>
+    <p class="script gold santa">Secret Santa</p>
+    <p class="pill">🎁 Gift limit: $35 AUD</p>
+
+    <a href="#rsvp" class="btn">RSVP now</a>
+  </div>
+</header>
+
+<main>
+  <!-- COUNTDOWN TO PARTY -->
+  <section class="card" aria-labelledby="cd-title">
+    <h2 id="cd-title" class="script small">Counting down to the party</h2>
+    <p class="muted">Saturday 26 December 2026 · 11:30 AM (Sydney time)</p>
+    <div class="countdown big" id="partyCountdown" role="timer" aria-live="off">
+      <div><b data-u="d">--</b><span>days</span></div>
+      <div><b data-u="h">--</b><span>hours</span></div>
+      <div><b data-u="m">--</b><span>minutes</span></div>
+      <div><b data-u="s">--</b><span>seconds</span></div>
+    </div>
+  </section>
+
+  <!-- RSVP -->
+  <section class="card" id="rsvp" aria-labelledby="rsvp-title">
+    <h2 id="rsvp-title" class="script small">Will you be joining us?</h2>
+    <div class="deadline">
+      <p>RSVPs &amp; Secret Santa entries close <strong>20 December</strong> in…</p>
+      <div class="countdown small" id="deadlineCountdown" role="timer" aria-live="off">
+        <div><b data-u="d">--</b><span>days</span></div>
+        <div><b data-u="h">--</b><span>hrs</span></div>
+        <div><b data-u="m">--</b><span>min</span></div>
+        <div><b data-u="s">--</b><span>sec</span></div>
+      </div>
+    </div>
+
+    <div id="closedMsg" class="notice" hidden>RSVPs are now closed. If you still want to come, please message the host directly.</div>
+
+    <form id="rsvpForm" novalidate>
+      <fieldset class="choices">
+        <legend>Are you coming on 26 December 2026?</legend>
+        <label><input type="radio" name="status" value="yes" required><span>🎄 Yes, I'm coming</span></label>
+        <label><input type="radio" name="status" value="maybe"><span>🤔 Maybe</span></label>
+        <label><input type="radio" name="status" value="no"><span>💌 Can't make it</span></label>
+      </fieldset>
+
+      <label class="field">Name <em>*</em>
+        <input name="name" type="text" autocomplete="name" required maxlength="80" placeholder="Your full name">
+      </label>
+      <label class="field">Email <em>*</em>
+        <input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com">
+      </label>
+      <label class="field">Mobile <small>(optional)</small>
+        <input name="mobile" type="tel" autocomplete="tel" maxlength="30" placeholder="04xx xxx xxx">
+      </label>
+
+      <p class="error" id="formError" role="alert"></p>
+      <button class="btn" type="submit" id="rsvpBtn">Send RSVP</button>
+      <p class="muted fine">Everyone who RSVPs — yes, maybe or no — joins the Secret Santa pool. Your details are only seen by the host.</p>
+    </form>
+
+    <div id="alreadyBox" class="notice" hidden>
+      You've already RSVP'd on this device. <button type="button" class="link" id="editWishes">Edit my wish list</button> ·
+      <button type="button" class="link" id="openReveal">See my Secret Santa match</button>
+    </div>
+  </section>
+
+  <!-- SECRET SANTA REVEAL -->
+  <section class="card" id="reveal" aria-labelledby="rv-title">
+    <h2 id="rv-title" class="script small">Your Secret Santa match</h2>
+    <p class="muted">Names are drawn automatically once entries close on 20 December. Come back here after that to find out who you're buying for — it's private to you.</p>
+    <div id="revealBox"></div>
+    <details class="lookup">
+      <summary>On a different device? Look yourself up</summary>
+      <form id="lookupForm">
+        <input name="name" placeholder="Name you RSVP'd with" required>
+        <input name="email" type="email" placeholder="Email you RSVP'd with" required>
+        <button class="btn ghost" type="submit">Find me</button>
+      </form>
+    </details>
+  </section>
+
+  <!-- LOCATION -->
+  <section class="card" id="location" aria-labelledby="loc-title">
+    <h2 id="loc-title" class="script small">Finding us</h2>
+    <p class="address">📍 Seventh Smith Street, Epping</p>
+    <div class="map">
+      <iframe title="Map of Seventh Smith Street, Epping"
+        loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+        src="https://www.google.com/maps?q=Seventh+Smith+Street,+Epping&output=embed"></iframe>
+    </div>
+    <p><a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=Seventh+Smith+Street%2C+Epping">Open in Google Maps</a></p>
+
+    <h3>Getting there</h3>
+    <div class="travel">
+      <article>
+        <h4>🚆 By train</h4>
+        <p>Epping Station is the nearest rail hub, served by the Sydney Metro North West line and the T9 Northern Line. Walk or take a short bus/rideshare from the station to the venue.</p>
+        <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Seventh+Smith+Street%2C+Epping&travelmode=transit">Train directions →</a>
+      </article>
+      <article>
+        <h4>🚌 By bus</h4>
+        <p>Epping Station's bus interchange connects to many local and regional routes. Use the Transport NSW trip planner to pick the best route for your suburb, and tap on/off with Opal.</p>
+        <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Seventh+Smith+Street%2C+Epping&travelmode=transit">Bus directions →</a>
+      </article>
+      <article>
+        <h4>🚗 By car</h4>
+        <p>Plan for extra time on Boxing Day as roads near Epping can be busy. Look for street parking nearby (check signs) or park near the station and walk. Consider carpooling — especially if you're having a drink.</p>
+        <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=Seventh+Smith+Street%2C+Epping&travelmode=driving">Driving directions →</a>
+      </article>
+    </div>
+    <p class="muted fine">Public transport runs a reduced Boxing Day timetable — check times before you travel.</p>
+  </section>
+</main>
+
+<footer>
+  <img src="assets/bottom.jpg" alt="" aria-hidden="true">
+  <p class="script small">Merry Christmas &amp; see you on the 26th!</p>
+</footer>
+
+<!-- WISH LIST MODAL -->
+<div class="modal" id="wishModal" role="dialog" aria-modal="true" aria-labelledby="wm-title" hidden>
+  <div class="sheet">
+    <h2 id="wm-title" class="script small">Your Secret Santa wish list</h2>
+    <p>Thanks, <b id="wmName"></b>! Add <b>2–3 things</b> you'd love, each <b>under $35 AUD</b>, with a link to where it can be found. Your Secret Santa will see these.</p>
+    <form id="wishForm" novalidate>
+      <div class="wish" data-i="0">
+        <span class="n">1</span>
+        <input name="what0" placeholder="What is it?" maxlength="100" required>
+        <input name="price0" type="number" inputmode="decimal" min="0.01" max="35" step="0.01" placeholder="Price $" required>
+        <input name="url0" type="url" placeholder="https://link-to-item" required>
+      </div>
+      <div class="wish" data-i="1">
+        <span class="n">2</span>
+        <input name="what1" placeholder="What is it?" maxlength="100" required>
+        <input name="price1" type="number" inputmode="decimal" min="0.01" max="35" step="0.01" placeholder="Price $" required>
+        <input name="url1" type="url" placeholder="https://link-to-item" required>
+      </div>
+      <div class="wish" data-i="2">
+        <span class="n">3</span>
+        <input name="what2" placeholder="What is it? (optional)" maxlength="100">
+        <input name="price2" type="number" inputmode="decimal" min="0.01" max="35" step="0.01" placeholder="Price $">
+        <input name="url2" type="url" placeholder="https://link-to-item">
+      </div>
+      <p class="error" id="wishError" role="alert"></p>
+      <button class="btn" type="submit" id="wishBtn">Enter me into Secret Santa 🎅</button>
+    </form>
+  </div>
+</div>
+
+<!-- DONE MODAL -->
+<div class="modal" id="doneModal" role="dialog" aria-modal="true" aria-labelledby="dm-title" hidden>
+  <div class="sheet center">
+    <h2 id="dm-title" class="script small">You're in! 🎄</h2>
+    <p id="doneText"></p>
+    <p class="muted fine">Save your private link — it's how you'll see your match after 20 December:</p>
+    <input id="privateLink" readonly>
+    <div class="row">
+      <button class="btn ghost" id="copyLink" type="button">Copy link</button>
+      <button class="btn" id="doneClose" type="button">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="banner" id="demoBanner" hidden>Preview mode: responses are saved only in this browser. Connect the backend (see README) to collect real RSVPs.</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
