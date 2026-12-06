@@ -9,7 +9,7 @@ var DEADLINE = new Date('2026-12-10T23:59:59+11:00').getTime();
 var MAX_PRICE = 30;
 var PEOPLE = 'People';
 var DRAW = 'Draw';
-var HEAD = ['token', 'name', 'email', 'mobile', 'status', 'items', 'created', 'updated', 'mode'];
+var HEAD = ['token', 'name', 'email', 'mobile', 'status', 'items', 'mode'];
 
 function doPost(e) {
   var out;
@@ -46,16 +46,41 @@ function sheet_(name, header) {
   if (sh.getLastRow() === 0) sh.appendRow(header);
   return sh;
 }
+/** Finds columns by their header name, so columns can be deleted or reordered in the Sheet safely. */
+function cols_(sh) {
+  var n = Math.max(sh.getLastColumn(), 1);
+  var hdr = sh.getRange(1, 1, 1, n).getValues()[0];
+  var c = {};
+  hdr.forEach(function (h, i) { if (h !== '') c[String(h).trim()] = i + 1; });
+  HEAD.forEach(function (name) {
+    if (!c[name]) { // a needed column is missing: add it at the end
+      var col = sh.getLastColumn() + 1;
+      sh.getRange(1, col).setValue(name);
+      c[name] = col;
+    }
+  });
+  return c;
+}
 function people_() {
   var sh = sheet_(PEOPLE, HEAD);
-  if (sh.getRange(1, 9).getValue() === '') sh.getRange(1, 9).setValue('mode'); // older sheets: add the new column header
+  var c = cols_(sh);
   var vals = sh.getDataRange().getValues();
   var rows = [];
   for (var i = 1; i < vals.length; i++) {
     var v = vals[i];
-    rows.push({ row: i + 1, token: String(v[0]), name: v[1], email: String(v[2]).toLowerCase(), mobile: v[3], status: v[4], items: v[5] ? JSON.parse(v[5]) : [], mode: v[8] === 'dealer' ? 'dealer' : 'ideas' });
+    if (!v[c.token - 1]) continue; // skip blank rows
+    rows.push({
+      row: i + 1,
+      token: String(v[c.token - 1]),
+      name: v[c.name - 1],
+      email: String(v[c.email - 1]).toLowerCase(),
+      mobile: v[c.mobile - 1],
+      status: v[c.status - 1],
+      items: v[c.items - 1] ? JSON.parse(v[c.items - 1]) : [],
+      mode: v[c.mode - 1] === 'dealer' ? 'dealer' : 'ideas'
+    });
   }
-  return { sh: sh, rows: rows };
+  return { sh: sh, c: c, rows: rows };
 }
 function findByToken_(t) {
   t = String(t || '');
@@ -85,25 +110,31 @@ function rsvp_(r) {
   var p = people_();
   for (var i = 0; i < p.rows.length; i++) {
     if (p.rows[i].email === email) { // re-RSVP: update the existing entry
-      p.sh.getRange(p.rows[i].row, 2, 1, 4).setValues([[name, email, mobile, status]]);
-      p.sh.getRange(p.rows[i].row, 8).setValue(now);
+      var rw = p.rows[i].row;
+      p.sh.getRange(rw, p.c.name).setValue(name);
+      p.sh.getRange(rw, p.c.email).setValue(email);
+      p.sh.getRange(rw, p.c.mobile).setValue(mobile);
+      p.sh.getRange(rw, p.c.status).setValue(status);
       return { ok: true, token: p.rows[i].token };
     }
   }
   if (now.getTime() > DEADLINE) throw new Error('RSVPs have closed.');
   var token = Utilities.getUuid().replace(/-/g, '');
-  p.sh.appendRow([token, name, email, mobile, status, '', now, now]);
+  var line = [];
+  for (var k = 0; k < p.sh.getLastColumn(); k++) line.push('');
+  line[p.c.token - 1] = token; line[p.c.name - 1] = name; line[p.c.email - 1] = email;
+  line[p.c.mobile - 1] = mobile; line[p.c.status - 1] = status; line[p.c.items - 1] = ''; line[p.c.mode - 1] = '';
+  p.sh.appendRow(line);
   return { ok: true, token: token };
 }
 
 function wishlist_(r) {
   var me = findByToken_(r.token);
   var mode = r.mode === 'dealer' ? 'dealer' : 'ideas';
-  var sh = people_().sh;
+  var p = people_(), sh = p.sh;
   if (mode === 'dealer') { // "Dealer's Choice": no ideas, the gift giver picks a surprise
-    sh.getRange(me.row, 6).setValue('[]');
-    sh.getRange(me.row, 9).setValue('dealer');
-    sh.getRange(me.row, 8).setValue(new Date());
+    sh.getRange(me.row, p.c.items).setValue('[]');
+    sh.getRange(me.row, p.c.mode).setValue('dealer');
     return { ok: true };
   }
   var items = (r.items || []).slice(0, 3).map(function (i) {
@@ -116,9 +147,8 @@ function wishlist_(r) {
     return { what: what, price: price, url: url.slice(0, 500) };
   });
   if (items.length < 2) throw new Error('Please add at least 2 gift ideas, or choose Dealer\'s Choice.');
-  sh.getRange(me.row, 6).setValue(JSON.stringify(items));
-  sh.getRange(me.row, 9).setValue('ideas');
-  sh.getRange(me.row, 8).setValue(new Date());
+  sh.getRange(me.row, p.c.items).setValue(JSON.stringify(items));
+  sh.getRange(me.row, p.c.mode).setValue('ideas');
   return { ok: true };
 }
 
