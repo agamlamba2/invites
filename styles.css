@@ -118,6 +118,9 @@ footer{text-align:center;padding:30px 16px 50px}
 .sheet h2{text-align:center;margin-bottom:10px}
 .wish{display:grid;grid-template-columns:26px 1fr 110px;gap:8px;margin-bottom:14px;align-items:center}
 .wish input{margin-top:0}
+.money{position:relative}
+.money::before{content:"$";position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:500;pointer-events:none}
+.money input{padding-left:28px}
 .wish .n{font:600 16px var(--sans);color:var(--gold);text-align:center}
 .wish input[name^=url]{grid-column:2/4}
 .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
@@ -129,7 +132,7 @@ footer{text-align:center;padding:30px 16px 50px}
   .col:nth-child(2){order:-1}
 }
 @media (max-width:560px){
-  .wish{grid-template-columns:22px 1fr 92px}
+  .wish{grid-template-columns:22px 1fr 104px}
   .maplink{margin:8px 0 0}
 }
 @media (prefers-reduced-motion:reduce){#snow{display:none}html{scroll-behavior:auto}}
